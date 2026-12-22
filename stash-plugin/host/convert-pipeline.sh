@@ -6,6 +6,7 @@
 #     performers and rating stay and no duplicate scene appears.
 #  1b. NEW VIDEOS  Stash never scans on its own, so a converted video that has no scene to merge into would
 #     never show up. This hands Stash every new video in the Stuff library that it has no scene for.
+#  1c. AV1 VIDEOS  FileFlows cannot read them (the GPU has no AV1 decoder), so they go to the library as they are.
 #  2. WATCHDOG  Sends an ntfy alert (topic "homelabber") when something breaks: FileFlows stopped, no
 #     working ffmpeg, an add-on failing, videos stuck in the RecycleBin, failed conversions, a FileFlows
 #     image update, or an error from the Stash hand-off. Each problem repeats at most once a day.
@@ -150,6 +151,29 @@ if [ "$stash_ok" = 1 ] && [ -d "$LIB_HOST" ]; then
   tail -n 3000 "$STATE/new.scanned" > "$STATE/new.scanned.tmp" && mv "$STATE/new.scanned.tmp" "$STATE/new.scanned"
 fi
 
+# ---------------------------------------------------------------- 1c. AV1 videos skip the conversion
+# The Tesla P40 cannot decode AV1, so FileFlows fails on every such video and would leave it in the RecycleBin for
+# good. AV1 is already about as small as the H.265 it would become, so it moves to the library unconverted; steps 1
+# and 1b then re-attach it like any converted video. Only files FileFlows has already given up on (Status 4) are
+# touched, never one it may still be working on.
+host_path() { echo "/mnt/${1#/media/}"; }    # FileFlows sees the server's /mnt as /media
+while IFS= read -r p; do
+  src=$(host_path "$p")
+  name=${src##*/}
+  case "$src" in */Download/torrents/RecycleBin/*) ;; *) continue ;; esac
+  [ -f "$src" ] || continue
+  codec=$(docker exec "$FF" ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$p" 2> /dev/null < /dev/null | head -1)
+  [ "$codec" = av1 ] || continue
+  if [ -e "$LIB_HOST/$name" ]; then
+    log "an AV1 video stays in the RecycleBin: the library already has a file with its name"
+  # Under a hidden name until it is complete, so nothing picks up half a file. mv keeps the source until then.
+  elif mv -f -- "$src" "$LIB_HOST/.$name.moving" && mv -- "$LIB_HOST/.$name.moving" "$LIB_HOST/$name"; then
+    log "moved an AV1 video to the library unconverted"
+  else
+    log "could not move an AV1 video to the library"
+  fi
+done < <(ffq "select Name from LibraryFile where Status=4")
+
 # ---------------------------------------------------------------- 2. FileFlows watchdog
 if [ "$(docker inspect -f '{{.State.Running}}' "$FF" 2>/dev/null)" != true ]; then
   notify down 6 "FileFlows is not running" \
@@ -191,13 +215,16 @@ else
   [ -n "$bad" ] && notify mods 24 "A FileFlows add-on is failing" \
     "FileFlows refuses files while an add-on is broken. Log line: ${bad:0:180}" 5 rotating_light
 
-  # New failed conversions.
-  failed=$(ffq "select count(*) from LibraryFile where Status=4")
-  if [ -n "$failed" ]; then
+  # New failed conversions (newest first), without the ones that have left the RecycleBin since.
+  if rows=$(ffq "select Name from LibraryFile where Status=4 order by ProcessingEnded desc"); then
+    waiting=()
+    while IFS= read -r p; do
+      [ -n "$p" ] && [ -e "$(host_path "$p")" ] && waiting+=("${p##*/}")
+    done <<< "$rows"
+    failed=${#waiting[@]}
     prev=$(cat "$STATE/failed" 2>/dev/null)
     if [ -n "$prev" ] && [ "$failed" -gt "$prev" ]; then
-      names=$(ffq "select replace(Name, rtrim(Name, replace(Name, '/', '')), '') from LibraryFile where Status=4 order by ProcessingEnded desc limit 3")
-      notify failed 0 "FileFlows could not convert $((failed - prev)) video(s)" "$names" 4 x
+      notify failed 0 "FileFlows could not convert $((failed - prev)) video(s)" "$(printf '%s\n' "${waiting[@]:0:3}")" 4 x
     fi
     echo "$failed" > "$STATE/failed"
   fi

@@ -168,17 +168,18 @@ compiler.** Repo `nphil/stashy` is the ONLY repo you may read/write. App code: `
   plugin's `Re-attach Converted Files` task + `Scene.Create` hook merge each result into the lost scene (same name
   key, length ±1 s, one candidate) so history/tags/rating survive. Host User Script `convert-pipeline` (every 5 min;
   source `stash-plugin/host/convert-pipeline.sh`) runs the task, scans (saved scan defaults, those paths only) any new
-  `/stuff2` video Stash has no scene for once its size held for a run, and ntfy-alerts `homelabber` on breakage. Its
-  FFmpeg is the "FFmpeg FileFlows Edition" DockerMod + `/app/common` volume (the old `FFmpeg6` mod cannot install on
-  the Ubuntu 26.04 base). Stash never scans on its own. Outputs are tagged `hev1`: a `FFMPEG Builder: Video Tag` node
-  (Tag `hvc1`) after Video Encode would make them iPhone direct-play, but FileFlows' REST API is off and a direct DB
-  edit failed (reverted) — change the flow in its web UI.
+  `/stuff2` video Stash has no scene for once its size held for a run, moves AV1 videos to `/mnt/user/Stuff`
+  unconverted (the Tesla P40 cannot decode AV1, so FileFlows fails on them), and ntfy-alerts `homelabber` on breakage.
+  FileFlows' FFmpeg is the "FFmpeg FileFlows Edition" DockerMod + `/app/common` volume (the old `FFmpeg6` mod cannot
+  install on the Ubuntu 26.04 base). Outputs are tagged `hvc1` (iPhone direct play). FileFlows' REST API is off and a
+  direct DB edit failed (reverted), so change the flow in its web UI. Stash never scans on its own.
 - **Jobs panel is a real status readout** (v1.0.370): title (plugin boilerplate trimmed) → bar → `79% ·
   3m 12s · +1 queued` → the live `subTasks` Stash is working on right now → the job's error. Task chips
   are a 2-column grid, not a flow. §6.
 - **Fetch URL → server SHIPPED** (v1.0.359–367 + plugin 0.5.0–0.5.3): paste or resolve a link → the
   server (yt-dlp) downloads into the library + scans it; live "On Server" cards (speed/size/ETA,
-  pause/resume/cancel/queue). In-app immersive WKWebView resolver captures button-gated + streaming links
+  pause/resume/cancel/queue). On nphil's server the plugin's "Fetch destination folder" is `/stuff2/stashy-fetch`
+  (hard drives); the default folder is on the SSD. In-app immersive WKWebView resolver captures button-gated + streaming links
   (Origin + cookie-jar replay); **DRM streams are out of scope** (§8 fetch entry). The submit sheet is
   one field + one `LinkProbe`-driven button (v1.0.367) — no instruction text, don't add any back.
 - **CI can no longer redden for non-code reasons** (v1.0.367–368): package-resolution retries, runs
