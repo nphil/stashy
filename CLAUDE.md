@@ -168,9 +168,9 @@ compiler.** Repo `nphil/stashy` is the ONLY repo you may read/write. App code: `
   plugin's `Re-attach Converted Files` task + `Scene.Create` hook merge each result into the lost scene (same name
   key, length ±1 s, one candidate) so history/tags/rating survive. Host User Script `convert-pipeline` (every 5 min;
   source `stash-plugin/host/convert-pipeline.sh`) runs the task, scans (saved scan defaults, those paths only) any new
-  `/stuff2` video Stash has no scene for once its size held for a run, moves AV1 videos to `/mnt/user/Stuff`
-  unconverted (the Tesla P40 cannot decode AV1, so FileFlows fails on them), and ntfy-alerts `homelabber` on breakage.
-  FileFlows' FFmpeg is the "FFmpeg FileFlows Edition" DockerMod + `/app/common` volume (the old `FFmpeg6` mod cannot
+  `/stuff2` video Stash has no scene for once its size held for a run, and ntfy-alerts `homelabber` on breakage. **No new
+  steps in this script without nphil's express permission** (2026-12-22). AV1 videos skip the conversion inside the
+  FileFlows flow itself (step "Is it AV1?"), because the Tesla P40 cannot decode AV1. FileFlows' FFmpeg is the "FFmpeg FileFlows Edition" DockerMod + `/app/common` volume (the old `FFmpeg6` mod cannot
   install on the Ubuntu 26.04 base). Outputs are tagged `hvc1` (iPhone direct play). FileFlows' REST API is off and a
   direct DB edit failed (reverted), so change the flow in its web UI. Stash never scans on its own.
 - **Jobs panel is a real status readout** (v1.0.370): title (plugin boilerplate trimmed) → bar → `79% ·
