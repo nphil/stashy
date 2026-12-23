@@ -27,7 +27,7 @@ final class ScenePlayerModel {
     var loadingProgress: Double?
     /// Show the loading donut until the first frame is up *and* the player isn't waiting on data.
     var isLoading: Bool { !isReady || isBuffering }
-    /// A mid-playback wait on the network (nphil's stall design, 2026-11-09): "Waiting for the network"
+    /// A mid-playback wait on the network (Nphil's stall design, 2026-11-09): "Waiting for the network"
     /// after 2 s, plus a "Play at lower quality" offer after 10 s. Never set for a local file, and never
     /// for a remux that is stuck rather than waiting (that one restarts silently — `runStallWatch`).
     enum NetworkWait { case none, waiting, offerLowerQuality }

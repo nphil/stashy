@@ -158,7 +158,7 @@ else
   started=$(date -d "$(docker inspect -f '{{.State.StartedAt}}' "$FF")" +%s)
   img=$(docker inspect -f '{{.Image}}' "$FF" | cut -c8-19)
 
-  # An image update (FileFlows auto-updates on :stable): tell nphil once per change.
+  # An image update (FileFlows auto-updates on :stable): tell Nphil once per change.
   if [ -f "$STATE/image" ]; then
     old=$(cat "$STATE/image")
     if [ "$old" != "$img" ]; then
